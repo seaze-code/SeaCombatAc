@@ -1,0 +1,13 @@
+name: SeaCombatAC
+version: '${project.version}'
+api-version: '1.13'
+authors: [ pawsashatoy, sea ]
+description: "SeaCombatAC - Pure PvP & ML Combat Anti-Cheat (Built on MX-Project)"
+main: kireiko.dev.anticheat.MX
+depend: [ ProtocolLib ]
+commands:
+  seacombatac:
+    description: "SeaCombatAC main administration command"
+    usage: "/seacombatac"
+    permission: "seacombatac.admin"
+    aliases: [ scac, seacombat, combatac ]

@@ -1,0 +1,82 @@
+[
+[
+1,
+"lower-left",
+"BB is higher up and further right than AA."
+],
+[
+3,
+"above",
+"BB has AA lying due north of it, in the same column."
+],
+[
+4,
+"right",
+"BB keeps AA on its right hand side along a single horizontal row."
+],
+[
+6,
+"lower-left",
+"Off the upper right corner of BB, you find AA down and to the left."
+],
+[
+6,
+"upper-right",
+"Off the lower left corner of BB, you find AA up and to the right."
+],
+[
+8,
+"right",
+"Along a shared horizontal line, AA follows BB going rightward."
+],
+[
+11,
+"upper-right",
+"Diagonally opposite BB at the top right, AA is the object raised and placed further right."
+],
+[
+11,
+"upper-left",
+"Diagonally opposite BB at the top left, AA is the object with a higher and more leftward placement."
+],
+[
+14,
+"right",
+"The right edge of AA's hook sits further right than BB's hook, and their heights match."
+],
+[
+14,
+"left",
+"The left edge of AA's hook sits further left than BB's hook, and their heights match."
+],
+[
+16,
+"above",
+"BB lies below AA, the two sharing a column."
+],
+[
+16,
+"right",
+"BB has AA on its right side, in the same row."
+],
+[
+18,
+"above",
+"BB has AA directly over its head in one shared column."
+],
+[
+22,
+"left",
+"BB is with AA at its left, both standing at one height."
+],
+[
+23,
+"right",
+"BB sits with AA immediately on its right, both in the same row of the board."
+],
+[
+23,
+"left",
+"BB sits with AA immediately on its left, both occupying the same row of the board."
+]
+]

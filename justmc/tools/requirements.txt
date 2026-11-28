@@ -1,0 +1,12 @@
+# training tools (reader, chat model, digits)
+# PyTorch first, the CUDA build:  pip install torch --index-url https://download.pytorch.org/whl/cu121
+torch
+numpy
+pyarrow
+pillow
+tokenizers
+# machine translation step of the chat data (optional). 4.46.3 loads the Opus-MT weights with any PyTorch >= 2.2;
+# newer transformers need PyTorch >= 2.6 for them. run_all.py installs this version itself when needed.
+transformers==4.46.3
+sentencepiece
+sacremoses
