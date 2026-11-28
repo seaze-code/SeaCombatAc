@@ -1,7 +1,7 @@
 package kireiko.dev.anticheat.api.player.fun;
 
-import kireiko.dev.anticheat.MX;
 import kireiko.dev.anticheat.api.player.PlayerProfile;
+import kireiko.dev.anticheat.core.FoliaScheduler;
 import kireiko.dev.anticheat.utils.enums.ParticleTypes;
 import kireiko.dev.anticheat.utils.helper.ParticleHelper;
 import kireiko.dev.millennium.math.*;
@@ -60,9 +60,7 @@ public final class Rocket implements FunThing {
                     ), 0.85)) {
                 { // boom!
                     this.destroyed = true;
-                    Bukkit.getScheduler().runTask(MX.getInstance(), () -> {
-                        target.getPlayer().damage(100);
-                    });
+                    FoliaScheduler.runEntity(target.getPlayer(), () -> target.getPlayer().damage(100));
                     ParticleHelper.spawn(location.getWorld(), ParticleTypes.EXPLOSION_LARGE, location, 1, 0, 0, 0, 0);
                 }
             }

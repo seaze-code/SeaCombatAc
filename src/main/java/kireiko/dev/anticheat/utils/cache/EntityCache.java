@@ -1,25 +1,30 @@
 package kireiko.dev.anticheat.utils.cache;
 
-import org.bukkit.Bukkit;
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+import kireiko.dev.anticheat.MX;
+import kireiko.dev.anticheat.api.player.PlayerProfile;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.util.BoundingBox;
 
 import java.lang.ref.WeakReference;
-import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Global entity-id -> Entity cache + main-thread 20 TPS BoundingBox ring buffer
- * for true lag-compensated combat checks without unsafe Netty-thread Bukkit calls.
+ * 100% Folia & Paper thread-safe entity cache + per-entity EntityScheduler 20 TPS
+ * BoundingBox ring buffer for true lag-compensated combat checks.
+ *
+ * Each player and active combat target is sampled exclusively on its OWN owning
+ * region thread via {@code entity.getScheduler().runAtFixedRate(...)}, so Folia
+ * never throws cross-region exceptions.
  */
 public final class EntityCache {
 
     private static final int HISTORY_CAPACITY = 25; // 1.25s at 20 TPS
-    private static final long ACTIVE_TRACK_TTL_MS = 10_000L;
+    private static final long ACTIVE_MOB_TTL_MS = 10_000L;
 
     public static final class BoxSnapshot {
         public final long timestamp;
@@ -49,7 +54,6 @@ public final class EntityCache {
             double y0 = minY - expand, y1 = maxY + expand;
             double z0 = minZ - expand, z1 = maxZ + expand;
 
-            // Check closest point on expanded AABB along the ray (quick ray-AABB check)
             if (ex >= x0 && ex <= x1 && ey >= y0 && ey <= y1 && ez >= z0 && ez <= z1) {
                 return 0.0;
             }
@@ -57,7 +61,6 @@ public final class EntityCache {
                 return 0.0;
             }
 
-            // Otherwise evaluate center + 8 corners and take minimum angle
             double bestDot = -1.0;
             double cx = (x0 + x1) * 0.5;
             double cy = (y0 + y1) * 0.5;
@@ -164,16 +167,15 @@ public final class EntityCache {
 
     private static final Map<Integer, WeakReference<Entity>> CACHE = new ConcurrentHashMap<>();
     private static final Map<Integer, BoxRingBuffer> BOX_HISTORY = new ConcurrentHashMap<>();
-    private static final Map<Integer, Long> ACTIVE_COMBAT_TARGETS = new ConcurrentHashMap<>();
+    private static final Map<Integer, Long> ACTIVE_MOB_EXPIRY = new ConcurrentHashMap<>();
+    private static final Map<Integer, ScheduledTask> ACTIVE_SAMPLERS = new ConcurrentHashMap<>();
 
     public static Entity get(int entityId) {
         WeakReference<Entity> ref = CACHE.get(entityId);
         if (ref == null) return null;
         Entity e = ref.get();
         if (e == null) {
-            CACHE.remove(entityId);
-            BOX_HISTORY.remove(entityId);
-            ACTIVE_COMBAT_TARGETS.remove(entityId);
+            untrack(entityId);
             return null;
         }
         return e;
@@ -187,12 +189,76 @@ public final class EntityCache {
     public static void untrack(int entityId) {
         CACHE.remove(entityId);
         BOX_HISTORY.remove(entityId);
-        ACTIVE_COMBAT_TARGETS.remove(entityId);
+        ACTIVE_MOB_EXPIRY.remove(entityId);
+        ScheduledTask task = ACTIVE_SAMPLERS.remove(entityId);
+        if (task != null) {
+            try { task.cancel(); } catch (Throwable ignored) {}
+        }
     }
 
-    /** Mark a non-player living entity as recently attacked so its bounding box gets sampled at 20 TPS. */
+    /**
+     * Attaches a 20 TPS EntityScheduler sampler to a player.
+     * Runs strictly on the player's owning region thread in Folia and auto-follows teleports.
+     */
+    public static void attachPlayerSampler(Player player, PlayerProfile profile) {
+        if (player == null || profile == null) return;
+        int id = player.getEntityId();
+        track(player);
+
+        ScheduledTask prev = ACTIVE_SAMPLERS.remove(id);
+        if (prev != null) {
+            try { prev.cancel(); } catch (Throwable ignored) {}
+        }
+
+        ScheduledTask task = player.getScheduler().runAtFixedRate(MX.getInstance(), scheduledTask -> {
+            if (!player.isOnline() || !player.isValid()) {
+                scheduledTask.cancel();
+                ACTIVE_SAMPLERS.remove(id);
+                return;
+            }
+            if (!player.isDead()) {
+                BOX_HISTORY.computeIfAbsent(id, k -> new BoxRingBuffer())
+                        .push(new BoxSnapshot(System.currentTimeMillis(), player.getWorld().getUID(), player.getBoundingBox()));
+            }
+            profile.syncMainThreadState(player);
+        }, () -> ACTIVE_SAMPLERS.remove(id), 1L, 1L);
+
+        if (task != null) {
+            ACTIVE_SAMPLERS.put(id, task);
+        }
+    }
+
+    /**
+     * Marks a non-player living entity as an active combat target and attaches a region-safe
+     * EntityScheduler sampler on that entity's owning thread.
+     */
     public static void markCombatTarget(int entityId, long nowMs) {
-        ACTIVE_COMBAT_TARGETS.put(entityId, nowMs);
+        Entity e = get(entityId);
+        if (!(e instanceof LivingEntity) || e instanceof Player) return;
+
+        ACTIVE_MOB_EXPIRY.put(entityId, nowMs + ACTIVE_MOB_TTL_MS);
+        if (ACTIVE_SAMPLERS.containsKey(entityId)) return;
+
+        LivingEntity mob = (LivingEntity) e;
+        ScheduledTask task = mob.getScheduler().runAtFixedRate(MX.getInstance(), scheduledTask -> {
+            Long expiry = ACTIVE_MOB_EXPIRY.get(entityId);
+            long now = System.currentTimeMillis();
+            if (expiry == null || now > expiry || !mob.isValid() || mob.isDead()) {
+                scheduledTask.cancel();
+                ACTIVE_SAMPLERS.remove(entityId);
+                ACTIVE_MOB_EXPIRY.remove(entityId);
+                return;
+            }
+            BOX_HISTORY.computeIfAbsent(entityId, k -> new BoxRingBuffer())
+                    .push(new BoxSnapshot(now, mob.getWorld().getUID(), mob.getBoundingBox()));
+        }, () -> {
+            ACTIVE_SAMPLERS.remove(entityId);
+            ACTIVE_MOB_EXPIRY.remove(entityId);
+        }, 1L, 1L);
+
+        if (task != null) {
+            ACTIVE_SAMPLERS.put(entityId, task);
+        }
     }
 
     public static BoxSnapshot[] getBoxHistory(int entityId) {
@@ -200,48 +266,13 @@ public final class EntityCache {
         return buf != null ? buf.snapshot() : new BoxSnapshot[0];
     }
 
-    /** Called once per server tick on the main thread (20 TPS). */
-    public static void sampleTick() {
-        long now = System.currentTimeMillis();
-
-        // Always sample all online players so even the very first hit has full lag-compensated history
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            if (!p.isValid() || p.isDead()) continue;
-            int id = p.getEntityId();
-            CACHE.putIfAbsent(id, new WeakReference<>(p));
-            BOX_HISTORY.computeIfAbsent(id, k -> new BoxRingBuffer())
-                    .push(new BoxSnapshot(now, p.getWorld().getUID(), p.getBoundingBox()));
-        }
-
-        // Sample recently attacked non-player living entities (mobs)
-        if (!ACTIVE_COMBAT_TARGETS.isEmpty()) {
-            Iterator<Map.Entry<Integer, Long>> it = ACTIVE_COMBAT_TARGETS.entrySet().iterator();
-            while (it.hasNext()) {
-                Map.Entry<Integer, Long> entry = it.next();
-                int id = entry.getKey();
-                if (now - entry.getValue() > ACTIVE_TRACK_TTL_MS) {
-                    it.remove();
-                    continue;
-                }
-                Entity e = get(id);
-                if (e instanceof Player) {
-                    it.remove(); // already sampled above
-                    continue;
-                }
-                if (!(e instanceof LivingEntity) || !e.isValid() || e.isDead()) {
-                    it.remove();
-                    BOX_HISTORY.remove(id);
-                    continue;
-                }
-                BOX_HISTORY.computeIfAbsent(id, k -> new BoxRingBuffer())
-                        .push(new BoxSnapshot(now, e.getWorld().getUID(), e.getBoundingBox()));
-            }
-        }
-    }
-
     public static void clear() {
-        CACHE.clear();
+        for (ScheduledTask task : ACTIVE_SAMPLERS.values()) {
+            try { task.cancel(); } catch (Throwable ignored) {}
+        }
+        ACTIVE_SAMPLERS.clear();
+        ACTIVE_MOB_EXPIRY.clear();
         BOX_HISTORY.clear();
-        ACTIVE_COMBAT_TARGETS.clear();
+        CACHE.clear();
     }
 }

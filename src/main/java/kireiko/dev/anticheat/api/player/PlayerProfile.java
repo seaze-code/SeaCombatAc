@@ -5,6 +5,7 @@ import kireiko.dev.anticheat.api.CheckPacketRegister;
 import kireiko.dev.anticheat.api.PacketCheckHandler;
 import kireiko.dev.anticheat.api.data.CombatEvidence;
 import kireiko.dev.anticheat.api.events.MXFlagEvent;
+import kireiko.dev.anticheat.core.FoliaScheduler;
 import kireiko.dev.anticheat.managers.CheckManager;
 import kireiko.dev.anticheat.services.AnimatedPunishService;
 import kireiko.dev.anticheat.utils.ConfigCache;
@@ -238,7 +239,7 @@ public final class PlayerProfile {
         MX.bannedPerMinuteCount++;
         this.ignoreExitBan = true;
         this.vl = 0;
-        Bukkit.getScheduler().runTask(MX.getInstance(), () -> {
+        FoliaScheduler.runGlobal(() -> {
             String banMsg = this.wrapString(ConfigCache.BAN_COMMAND
                     .replace("%check%", check)
                     .replace("%info%", info));

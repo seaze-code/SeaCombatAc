@@ -1,8 +1,8 @@
 package kireiko.dev.anticheat.api.player.fun;
 
-import kireiko.dev.anticheat.MX;
 import kireiko.dev.anticheat.api.data.PlayerContainer;
 import kireiko.dev.anticheat.api.player.PlayerProfile;
+import kireiko.dev.anticheat.core.FoliaScheduler;
 import kireiko.dev.anticheat.utils.enums.ParticleTypes;
 import kireiko.dev.anticheat.utils.helper.ParticleHelper;
 import kireiko.dev.millennium.math.AxisAlignedBB;
@@ -80,8 +80,8 @@ public final class Spell implements FunThing {
                             ), speed + 0.4)) {
                         { // boom!
                             this.destroyed = true;
-                            Bukkit.getScheduler().runTask(MX.getInstance(), () -> {
-                                    Location attackerLoc = linked.getPlayer().getEyeLocation();
+                            FoliaScheduler.runEntity(target.getPlayer(), () -> {
+                                    Location attackerLoc = linked.getTo().clone().add(0, linked.getCachedEyeHeight(), 0);
                                     Vector attackDirection = attackerLoc.getDirection().normalize();
 
                                     Vector horizontalKnockback = new Vector(
@@ -98,12 +98,12 @@ public final class Spell implements FunThing {
                                             .setY(vertical);
 
                                     target.getPlayer().setVelocity(velocity);
-                                    target.getPlayer().damage(damage); // XD
+                                    target.getPlayer().damage(damage);
+                                    if (potionEffect != null) {
+                                        target.getPlayer().addPotionEffect(potionEffect);
+                                    }
                                 });
                             ParticleHelper.spawn(location.getWorld(), explosion, location, 1, 0, 0, 0, 0);
-                            if (potionEffect != null)
-                                Bukkit.getScheduler().runTask(MX.getInstance(),
-                                        () -> target.getPlayer().addPotionEffect(potionEffect));
                             break;
                         }
                     }

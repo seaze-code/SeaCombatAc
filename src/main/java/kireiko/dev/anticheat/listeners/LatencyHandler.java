@@ -7,6 +7,7 @@ import kireiko.dev.anticheat.MX;
 import kireiko.dev.anticheat.api.data.PlayerContainer;
 import kireiko.dev.anticheat.api.events.CTransactionEvent;
 import kireiko.dev.anticheat.api.player.PlayerProfile;
+import kireiko.dev.anticheat.core.FoliaScheduler;
 import kireiko.dev.anticheat.utils.version.VersionUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -95,8 +96,8 @@ public final class LatencyHandler extends PacketAdapter {
             protocol.transactionSentKeep = false;
             CTransactionEvent transactionEvent = new CTransactionEvent(protocol);
             protocol.run(transactionEvent);
-            Bukkit.getScheduler().runTaskLaterAsynchronously(MX.getInstance(),
-                    () -> sendTransaction(protocol, protocol.transactionId), 10L);
+            FoliaScheduler.runAsyncDelayed(
+                    () -> sendTransaction(protocol, protocol.transactionId), 500L);
         }
     }
 

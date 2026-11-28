@@ -18,7 +18,7 @@ public final class FunItemsService {
             final ItemMeta meta = rod.getItemMeta();
             if (meta != null) {
                 meta.setDisplayName("§9Hook");
-                meta.addEnchant(Enchantment.DAMAGE_ALL, 10, true);
+                meta.addEnchant(Enchantment.SHARPNESS, 10, true);
                 rod.setItemMeta(meta);
             }
             ItemStackHelper.setUnbreakable(rod, true);
@@ -29,7 +29,7 @@ public final class FunItemsService {
             final ItemMeta meta = rod.getItemMeta();
             if (meta != null) {
                 meta.setDisplayName("§9Rocket Launcher");
-                meta.addEnchant(Enchantment.DAMAGE_ALL, 10, true);
+                meta.addEnchant(Enchantment.SHARPNESS, 10, true);
                 rod.setItemMeta(meta);
             }
             ItemStackHelper.setUnbreakable(rod, true);
@@ -40,7 +40,7 @@ public final class FunItemsService {
             final ItemMeta meta = rod.getItemMeta();
             if (meta != null) {
                 meta.setDisplayName("§9Winter Staff");
-                meta.addEnchant(Enchantment.DAMAGE_ALL, 15, true);
+                meta.addEnchant(Enchantment.SHARPNESS, 15, true);
                 rod.setItemMeta(meta);
             }
             ItemStackHelper.setUnbreakable(rod, true);
@@ -51,7 +51,7 @@ public final class FunItemsService {
             final ItemMeta meta = rod.getItemMeta();
             if (meta != null) {
                 meta.setDisplayName("§9Blaze Staff");
-                meta.addEnchant(Enchantment.DAMAGE_ALL, 15, true);
+                meta.addEnchant(Enchantment.SHARPNESS, 15, true);
                 rod.setItemMeta(meta);
             }
             ItemStackHelper.setUnbreakable(rod, true);
@@ -62,7 +62,7 @@ public final class FunItemsService {
             final ItemMeta meta = rod.getItemMeta();
             if (meta != null) {
                 meta.setDisplayName("§9AK-47");
-                meta.addEnchant(Enchantment.DAMAGE_ALL, 9, true);
+                meta.addEnchant(Enchantment.SHARPNESS, 9, true);
                 rod.setItemMeta(meta);
             }
             ItemStackHelper.setUnbreakable(rod, true);

@@ -6,6 +6,10 @@ import org.bukkit.Bukkit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+/**
+ * Version utility supporting both legacy (1.21.11) and year-based (26.1 - 26.3)
+ * Minecraft versions, enforcing SeaCombatAC's strict Java 25 + MC 1.21.11 - 26.3 gate.
+ */
 public final class VersionUtil {
 
     private static final Pattern VERSION_PATTERN = Pattern.compile("MC: ([0-9]+(?:\\.[0-9]+)+)");
@@ -31,49 +35,61 @@ public final class VersionUtil {
                 }
             }
         } catch (Throwable ignored) {}
-        return "1.20.4";
+        return "0.0.0";
     }
 
-    /** Safe on Paper 1.20.5+ / 1.21+ where CraftBukkit package is no longer version-relocated. */
+    public static int getJavaFeatureVersion() {
+        return Runtime.version().feature();
+    }
+
+    public static boolean isJava25OrAbove() {
+        return getJavaFeatureVersion() >= 25;
+    }
+
+    /**
+     * Strictly enforces Minecraft 1.21.11 through 26.3 (inclusive).
+     * Versions below 1.21.11 or above 26.3 are rejected.
+     */
+    public static boolean isSupportedMinecraftVersion() {
+        String[] parts = version.split("\\.");
+        if (parts.length < 2) return false;
+        int major = parseIntSafe(parts[0]);
+        int minor = parseIntSafe(parts[1]);
+        int patch = parts.length >= 3 ? parseIntSafe(parts[2]) : 0;
+
+        if (major == 1) {
+            return (minor == 21 && patch >= 11) || minor > 21;
+        }
+        if (major == 26) {
+            return minor >= 1 && minor <= 3;
+        }
+        return false;
+    }
+
     public static String getBukkitVersion() {
         String[] parts = Bukkit.getServer().getClass().getPackage().getName().split("\\.");
         return parts.length > 3 ? parts[3] : version;
     }
 
-    public static boolean is1_8() { return version.startsWith("1.8"); }
-    public static boolean is1_8orAbove() { return compareVersion("1.8") >= 0; }
-    public static boolean is1_9orAbove() { return compareVersion("1.9") >= 0; }
-    public static boolean is1_12orAbove() { return compareVersion("1.12") >= 0; }
-    public static boolean is1_13orAbove() { return compareVersion("1.13") >= 0; }
-    public static boolean is1_14orAbove() { return compareVersion("1.14") >= 0; }
-    public static boolean is1_15orAbove() { return compareVersion("1.15") >= 0; }
-    public static boolean is1_16orAbove() { return compareVersion("1.16") >= 0; }
-    public static boolean is1_17orAbove() { return compareVersion("1.17") >= 0; }
-    public static boolean is1_18orAbove() { return compareVersion("1.18") >= 0; }
-    public static boolean is1_19orAbove() { return compareVersion("1.19") >= 0; }
-    public static boolean is1_20orAbove() { return compareVersion("1.20") >= 0; }
-    public static boolean is1_21orAbove() { return compareVersion("1.21") >= 0; }
-
-    private static int compareVersion(String v2) {
-        String[] v1Parts = VersionUtil.version.split("\\.");
-        String[] v2Parts = v2.split("\\.");
-
-        int len = Math.max(v1Parts.length, v2Parts.length);
-        for (int i = 0; i < len; i++) {
-            int v1Part = i < v1Parts.length ? parseIntSafe(v1Parts[i]) : 0;
-            int v2Part = i < v2Parts.length ? parseIntSafe(v2Parts[i]) : 0;
-            if (v1Part != v2Part) {
-                return v1Part - v2Part;
-            }
-        }
-        return 0;
-    }
+    public static boolean is1_8() { return false; }
+    public static boolean is1_8orAbove() { return true; }
+    public static boolean is1_9orAbove() { return true; }
+    public static boolean is1_12orAbove() { return true; }
+    public static boolean is1_13orAbove() { return true; }
+    public static boolean is1_14orAbove() { return true; }
+    public static boolean is1_15orAbove() { return true; }
+    public static boolean is1_16orAbove() { return true; }
+    public static boolean is1_17orAbove() { return true; }
+    public static boolean is1_18orAbove() { return true; }
+    public static boolean is1_19orAbove() { return true; }
+    public static boolean is1_20orAbove() { return true; }
+    public static boolean is1_21orAbove() { return true; }
 
     private static int parseIntSafe(String s) {
         try {
             return Integer.parseInt(s);
         } catch (NumberFormatException e) {
-            return 0;
+            return -1;
         }
     }
 }

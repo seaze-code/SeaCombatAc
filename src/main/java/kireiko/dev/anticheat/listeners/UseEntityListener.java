@@ -7,6 +7,7 @@ import kireiko.dev.anticheat.MX;
 import kireiko.dev.anticheat.api.data.PlayerContainer;
 import kireiko.dev.anticheat.api.events.UseEntityEvent;
 import kireiko.dev.anticheat.api.player.PlayerProfile;
+import kireiko.dev.anticheat.core.FoliaScheduler;
 import kireiko.dev.anticheat.utils.ConfigCache;
 import kireiko.dev.anticheat.utils.cache.EntityCache;
 import lombok.SneakyThrows;
@@ -43,16 +44,17 @@ public final class UseEntityListener extends PacketAdapter {
             if (ConfigCache.PREVENTION > 0) {
                 event.setCancelled(true);
                 if (ConfigCache.PREVENTION >= 3) {
-                    Bukkit.getScheduler().runTask(MX.getInstance(), () -> {
-                        player.teleport(player.getLocation());
-                    });
+                    FoliaScheduler.runEntity(player, () -> FoliaScheduler.teleport(player, player.getLocation()));
                 } else if (ConfigCache.PREVENTION == 1
                                 && attack
-                                && entity instanceof LivingEntity
-                                && player.getLocation().toVector().distance(entity.getLocation().toVector()) < 3.3) {
+                                && entity instanceof LivingEntity) {
                     final LivingEntity target = (LivingEntity) entity;
-                    Bukkit.getScheduler().runTask(MX.getInstance(), () -> {
-                        target.damage(0.5, player);
+                    FoliaScheduler.runEntity(target, () -> {
+                        if (target.isValid() && !target.isDead()
+                                && target.getWorld().equals(player.getWorld())
+                                && player.getLocation().distanceSquared(target.getLocation()) < 10.89) {
+                            target.damage(0.5, player);
+                        }
                     });
                 }
                 profile.debug("UseEntity packet blocked");

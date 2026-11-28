@@ -7,6 +7,7 @@ import kireiko.dev.anticheat.api.player.fun.Hook;
 import kireiko.dev.anticheat.api.player.fun.Rocket;
 import kireiko.dev.anticheat.api.player.fun.Spell;
 import kireiko.dev.anticheat.core.AsyncScheduler;
+import kireiko.dev.anticheat.core.FoliaScheduler;
 import kireiko.dev.anticheat.services.FunThingsService;
 import kireiko.dev.anticheat.utils.ConfigCache;
 import kireiko.dev.anticheat.utils.MessageUtils;
@@ -53,7 +54,7 @@ public class InteractSpellListener implements Listener {
                     break;
                 case "§9Посох Винтербелла":
                     FunThingsService.add(new Spell(profile, profile.getTo().clone().add(0, 1.63, 0), 0.7, 8,
-                            ParticleTypes.SNOWBALL, ParticleTypes.SNOWBALL, new PotionEffect(PotionEffectType.SLOW, 60, 2)));
+                            ParticleTypes.SNOWBALL, ParticleTypes.SNOWBALL, new PotionEffect(PotionEffectType.SLOWNESS, 60, 2)));
                     event.setCancelled(true);
                     break;
                 case "§9Посох Пламени":
@@ -80,7 +81,7 @@ public class InteractSpellListener implements Listener {
                         location.setPitch(location.getPitch() + f2);
                         FunThingsService.add(new Spell(profile, location, 0.8, 4,
                                 ParticleTypes.SNOWBALL, ParticleTypes.SNOWBALL,
-                                new PotionEffect(PotionEffectType.SLOW, 70, 1)));
+                                new PotionEffect(PotionEffectType.SLOWNESS, 70, 1)));
                     }
                     { // smoke
                         final float f1 = 0f;
@@ -145,17 +146,17 @@ public class InteractSpellListener implements Listener {
                                     TitleUtils.sendTitle(player,
                                             MessageUtils.wrapColors("&a[   +   ]"),
                                             "", 0, 20, 20);
-                                    Bukkit.getScheduler().runTaskLater(MX.getInstance(), () -> {
+                                    FoliaScheduler.runEntityDelayed(player, () -> {
                                         TitleUtils.sendTitle(player,
                                                 MessageUtils.wrapColors("&e[  +  ]"),
                                                 "", 0, 20, 20);
                                     }, 1L);
-                                    Bukkit.getScheduler().runTaskLater(MX.getInstance(), () -> {
+                                    FoliaScheduler.runEntityDelayed(player, () -> {
                                         TitleUtils.sendTitle(player,
                                                 MessageUtils.wrapColors("&c[ + ]"),
                                                 "", 0, 20, 20);
                                     }, 2L);
-                                    Bukkit.getScheduler().runTaskLater(MX.getInstance(), () -> {
+                                    FoliaScheduler.runEntityDelayed(player, () -> {
                                         TitleUtils.sendTitle(player,
                                                 MessageUtils.wrapColors("&4[+]"),
                                                 "", 0, 20, 20);
